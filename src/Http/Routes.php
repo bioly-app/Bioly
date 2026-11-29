@@ -18,7 +18,9 @@ use Bioly\Http\Middleware\RequireLogin;
 use Bioly\Http\Middleware\StartSession;
 use Bioly\Services;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Slim\App;
+use Slim\Exception\HttpNotFoundException;
 use Slim\Routing\RouteCollectorProxy;
 
 final class Routes
@@ -44,6 +46,7 @@ final class Routes
         $app->get('/datenschutz', [$site, 'privacy']);
         $app->get('/api/multilink/{id:[0-9]+}', [$site, 'multilink']);
         $app->get('/favicon.svg', [$site, 'favicon']);
+        $app->get('/.well-known/security.txt', [$site, 'securityTxt']);
         // Browsers ask for /favicon.ico on pages without an icon link (login, installer).
         $app->get('/favicon.ico', static fn($request, $response) => $response->withHeader('Location', '/favicon.svg')->withStatus(301));
         $app->get('/media/{name:(?:avatar|favicon|image|icon)-[a-f0-9]{16}\\.(?:webp|jpg|svg)}', [$site, 'media']);
@@ -108,6 +111,13 @@ final class Routes
 
                 $admin->get('/legal/{type:imprint|privacy}', [$legal, 'show']);
                 $admin->post('/legal/{type:imprint|privacy}', [$legal, 'save']);
+
+                // Must stay last: unknown backend addresses behave like existing ones.
+                // Logged out they lead to the login (or 401 for the API), logged in they are a 404,
+                // so nobody can find out from outside which backend pages exist.
+                $admin->map(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], '/{path:.+}', static function (ServerRequestInterface $request): never {
+                    throw new HttpNotFoundException($request);
+                });
             })->add(new BackendContext($services))->add(new RequireLogin($services));
         })->add($session);
     }

@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com) and the projec
 
 ## [Unreleased]
 
+### Security
+
+- Error pages (404, 500) now send the same security headers as every other page, including the Content Security Policy and HSTS
+- Unknown backend addresses behave like existing ones: logged out they lead to the login (or 401 for the API), so it is no longer visible from outside which backend pages exist
+- Hidden files and folder addresses are answered by Bioly's own 404 page instead of the hoster's standard error page, also for files the server blocks itself (`ErrorDocument 403` in `public/.htaccess`)
+
+### Added
+
+- Optional `hsts_include_subdomains` in `data/config.php`: HSTS then covers all subdomains (off by default, only for domains where every subdomain uses HTTPS)
+- Optional `security_contact` in `data/config.php`: Bioly then serves `/.well-known/security.txt` (RFC 9116) with this contact
+
+### Changed
+
+- Neutral wording on the public error page (no direct address)
+- Security docs: the age check of multilinks is described as what it is, a confirmation by the visitor, not a proof of age
+
 ## [0.2.1] - 2026-11-23
 
 ### Fixed

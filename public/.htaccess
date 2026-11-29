@@ -2,9 +2,19 @@
 # Apache passes that block down to this folder, so open the webroot again here.
 Require all granted
 
+# Some addresses are refused by the server itself before the rules below run
+# (Apache blocks .htaccess, .htpasswd and the like in its main configuration).
+# Bioly answers those too: its own 404 page with all security headers, instead
+# of the hoster's standard error page that gives away the hosting setup.
+ErrorDocument 403 /index.php
+
 RewriteEngine On
+
+# Hidden files (.htaccess and co., except .well-known) and folders go to Bioly as well.
+# Bioly answers with its own 404 page and full security headers, instead of the
+# hoster's standard error page, and "forbidden" looks the same as "not there".
+RewriteRule (^|/)\.(?!well-known/) index.php [L]
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>

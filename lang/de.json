@@ -239,7 +239,7 @@
   "error.404.title": "Seite nicht gefunden",
   "error.404.text": "Diese Seite gibt es nicht (mehr).",
   "error.500.title": "Etwas ist schiefgelaufen",
-  "error.500.text": "Bitte versuche es später noch einmal.",
+  "error.500.text": "Bitte später noch einmal versuchen.",
   "about.title": "Über Bioly",
   "about.license": "Bioly ist eine Open-Source-Software. Der Code steht unter der Lizenz GPL 3.0 (oder neuer) und darf frei genutzt, geändert und weitergegeben werden.",
   "icon.heart": "Herz",

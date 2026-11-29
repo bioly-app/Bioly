@@ -20,7 +20,11 @@ Diese Regeln gelten für **jede** Änderung. Sie sind der Grund, warum Bioly ohn
 
 | Schutz | Datei |
 | --- | --- |
-| Sicherheits-Header und CSP | `src/Http/Middleware/SecurityHeaders.php` |
+| Sicherheits-Header und CSP | `src/Http/Middleware/SecurityHeaders.php`, als äußerste Schicht in `src/Kernel.php`, damit auch Fehlerseiten sie tragen |
+| Unbekannte Backend-Adressen verhalten sich wie vorhandene (Login bzw. 401) | `src/Http/Routes.php` (letzte Route der Admin-Gruppe) |
+| Versteckte Dateien, Ordner und alles, was der Server selbst sperrt (`ErrorDocument 403`), bekommen die Bioly-404 statt der Hoster-Fehlerseite | `public/.htaccess` |
+| HSTS, auf Wunsch mit Subdomains; `security.txt` nur mit eingetragenem Kontakt | `SecurityHeaders.php`, `SiteController::securityTxt()`, Einstellungen in `data/config.php` (siehe unten) |
+| Altersabfrage bei Multilinks: der Server gibt die Links erst nach Bestätigung heraus. Die Bestätigung ist eine Angabe des Browsers (Header `X-Bioly-Age-Confirmed`), kein Altersnachweis. Sie ist bewusst nur ein Hinweis, wie bei Altersabfragen üblich | `src/Http/Controller/Controller.php`, `public/assets/js/multilink.js` |
 | Login-Pflicht fürs Backend | `src/Http/Middleware/RequireLogin.php` |
 | CSRF, Sitzung | `src/Support/Session.php` |
 | Login-Sperre (pro IP streng, pro Konto locker), Sitzungsdauer (1 h inaktiv, höchstens 12 h) | `src/Service/Auth.php`, Grenzen in `config/settings.php` |
@@ -35,6 +39,21 @@ Diese Regeln gelten für **jede** Änderung. Sie sind der Grund, warum Bioly ohn
 | Kein Update in der Entwicklungsumgebung, Backup vor jedem Update, Rücksprung bei Fehlern | `src/Update/Updater.php`, `src/Http/Middleware/RunAfterUpdate.php` |
 | Hochgeladene Backups: nur Datenbank und Mediendateien, keine Programmdateien; Konto und Mail-Einstellungen bleiben beim Wiederherstellen | `src/Update/Backups.php` |
 | Unsignierte Test-ZIPs nur auf der Testseite (`BIOLY_ALLOW_UNSIGNED_UPDATES`) | `docker-compose.yml`, `Services::allowUnsignedUpdates()` |
+
+## Server-Einstellungen in `data/config.php`
+
+Die Datei legt der Installer an, sie enthält den geheimen Schlüssel. Zwei Einstellungen tragen Betreiber bei Bedarf selbst dort ein (z. B. im Dateimanager des Hosters), weil sie zum Server gehören und nicht zur Seite:
+
+```php
+return array (
+  'key' => '…',                              // nicht ändern
+  'hsts_include_subdomains' => true,         // HSTS gilt auch für alle Subdomains
+  'security_contact' => 'security@example.org', // erzeugt /.well-known/security.txt
+);
+```
+
+- `hsts_include_subdomains`: nur einschalten, wenn **jede** Subdomain der Domain HTTPS kann. Browser merken sich das ein Jahr lang. Standard: aus.
+- `security_contact`: E-Mail-Adresse oder `https://`-Adresse, an die Sicherheitslücken gemeldet werden. Ohne Eintrag gibt es keine `security.txt` (404).
 
 ## Datenschutz: was Bioly speichert
 

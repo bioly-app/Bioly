@@ -8,6 +8,8 @@ use RuntimeException;
 
 /**
  * Secrets that must never live in the database: stored in data/config.php.
+ * The same file can hold a few optional server settings the owner sets by hand
+ * (see docs/09-sicherheit.md), because they belong to the host, not to the page.
  */
 final class AppConfig
 {
@@ -41,17 +43,37 @@ final class AppConfig
     /** Raw 32 byte key for encryption and HMAC. */
     public function key(): string
     {
-        if ($this->values === null) {
-            if (!$this->exists()) {
-                throw new RuntimeException('data/config.php is missing. Run the installer.');
-            }
+        if (!$this->exists()) {
+            throw new RuntimeException('data/config.php is missing. Run the installer.');
+        }
 
-            $values = require $this->file;
+        $key = $this->values()['key'] ?? null;
+
+        return (is_string($key) ? base64_decode($key, true) : false) ?: throw new RuntimeException('Invalid key in data/config.php');
+    }
+
+    /** Optional on/off setting; false when it is missing or Bioly is not installed yet. */
+    public function flag(string $name): bool
+    {
+        return ($this->values()[$name] ?? false) === true;
+    }
+
+    /** Optional text setting; empty when it is missing or Bioly is not installed yet. */
+    public function text(string $name): string
+    {
+        $value = $this->values()[$name] ?? '';
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    /** @return array<mixed> */
+    private function values(): array
+    {
+        if ($this->values === null) {
+            $values = $this->exists() ? require $this->file : [];
             $this->values = is_array($values) ? $values : [];
         }
 
-        $key = $this->values['key'] ?? null;
-
-        return (is_string($key) ? base64_decode($key, true) : false) ?: throw new RuntimeException('Invalid key in data/config.php');
+        return $this->values;
     }
 }

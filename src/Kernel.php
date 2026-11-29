@@ -30,13 +30,15 @@ final class Kernel
         $app->add(new InstallGuard($services));
         $app->addBodyParsingMiddleware();
         $app->addRoutingMiddleware();
-        $app->add(new SecurityHeaders());
 
         $errors = $app->addErrorMiddleware($services->settings['debug'], true, true);
         $handler = new ErrorHandler($services, $app->getResponseFactory());
         $errors->setDefaultErrorHandler($handler);
         $errors->setErrorHandler(HttpNotFoundException::class, $handler);
         $errors->setErrorHandler(HttpMethodNotAllowedException::class, $handler);
+
+        // Outermost layer: error pages (404, 500) get the same security headers as every other page.
+        $app->add(new SecurityHeaders($services->config()));
 
         return $app;
     }

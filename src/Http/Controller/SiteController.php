@@ -50,6 +50,40 @@ final class SiteController extends Controller
         return $type === 'image/svg+xml' ? self::svgHeaders($response) : $response;
     }
 
+    /**
+     * security.txt (RFC 9116), only when the owner put a contact into data/config.php.
+     * Without one there is nobody to name, so the address stays a normal 404.
+     */
+    public function securityTxt(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $contact = self::securityContact($this->services->config()->text('security_contact'))
+            ?? throw new HttpNotFoundException($request);
+
+        // Expires is required; renewed on every request, so it never runs out while a contact is set.
+        $expires = gmdate('Y-m-d\T00:00:00\Z', time() + 180 * 86400);
+        $body = "Contact: {$contact}\nExpires: {$expires}\nPreferred-Languages: de, en\n";
+
+        return $this->text($response, $body, 'text/plain; charset=utf-8', 86400);
+    }
+
+    /** An e-mail address becomes mailto:, an https address stays as it is, anything else counts as missing. */
+    public static function securityContact(string $value): ?string
+    {
+        if (filter_var($value, FILTER_VALIDATE_EMAIL) !== false) {
+            return 'mailto:' . $value;
+        }
+
+        if (str_starts_with($value, 'mailto:') && filter_var(substr($value, 7), FILTER_VALIDATE_EMAIL) !== false) {
+            return $value;
+        }
+
+        if (str_starts_with($value, 'https://') && filter_var($value, FILTER_VALIDATE_URL) !== false && !preg_match('/\s/', $value)) {
+            return $value;
+        }
+
+        return null;
+    }
+
     /** An SVG opened on its own must not run anything, even if the cleaner missed something. */
     private static function svgHeaders(ResponseInterface $response): ResponseInterface
     {
