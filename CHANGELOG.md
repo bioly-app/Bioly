@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com) and the projec
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-29
+
 ### Security
 
 - Error pages (404, 500) now send the same security headers as every other page, including the Content Security Policy and HSTS
